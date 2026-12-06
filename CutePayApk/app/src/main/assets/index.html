@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ff9ebb" />
+  <title>Cute Pay Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-color: #fff5f8;
+      --card-bg: #ffffff;
+      --primary: #ff7aa2;
+      --primary-dark: #e85d87;
+      --secondary: #ffe3ec;
+      --accent: #7bdff2;
+      --text-main: #4a3b42;
+      --text-muted: #9e8a93;
+      --btn-num: #fff9fb;
+      --btn-op: #ffebf1;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Prompt', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card-bg);
+      border-radius: 32px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(255, 122, 162, 0.15);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      text-align: center;
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* ช่องกรอกเบอร์พร้อมเพย์ */
+    .promptpay-box {
+      background: var(--bg-color);
+      padding: 10px 14px;
+      border-radius: 18px;
+      border: 2px dashed #ffc2d4;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .promptpay-box label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .promptpay-box input {
+      border: none;
+      background: transparent;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-main);
+      outline: none;
+      user-select: text;
+    }
+
+    /* หน้าจอเครื่องคิดเลข */
+    .display-screen {
+      background: linear-gradient(135deg, #fff0f5 0%, #ffe6ee 100%);
+      border-radius: 22px;
+      padding: 16px 20px;
+      text-align: right;
+      min-height: 95px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      box-shadow: inset 0 2px 6px rgba(255, 122, 162, 0.1);
+    }
+
+    .expression {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      min-height: 22px;
+      word-break: break-all;
+    }
+
+    .result {
+      font-size: 2.1rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      line-height: 1.2;
+    }
+
+    /* ปุ่มกด */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 20px;
+      padding: 15px 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+      box-shadow: 0 4px 0 rgba(232, 93, 135, 0.12);
+    }
+
+    button:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(232, 93, 135, 0.12);
+    }
+
+    .btn-num {
+      background: var(--btn-num);
+      color: var(--text-main);
+      border: 1px solid #ffe3ec;
+    }
+
+    .btn-op {
+      background: var(--btn-op);
+      color: var(--primary-dark);
+    }
+
+    .btn-clear {
+      background: #ffe0e0;
+      color: #e05252;
+    }
+
+    .btn-eq {
+      background: #ffd1df;
+      color: var(--primary-dark);
+    }
+
+    .btn-qr {
+      grid-column: span 4;
+      background: linear-gradient(135deg, #ff8fab 0%, #fb6f92 100%);
+      color: white;
+      font-size: 1.1rem;
+      padding: 16px;
+      margin-top: 4px;
+      box-shadow: 0 5px 15px rgba(251, 111, 146, 0.35);
+    }
+
+    /* Modal แสดง QR Code */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(74, 59, 66, 0.5);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-card {
+      background: white;
+      width: 100%;
+      max-width: 340px;
+      border-radius: 30px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+      animation: popIn 0.25s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.85); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .qr-header {
+      background: #113566;
+      color: white;
+      padding: 8px;
+      border-radius: 14px 14px 0 0;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .qr-wrapper {
+      border: 2px solid #113566;
+      border-top: none;
+      border-radius: 0 0 18px 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #fff;
+    }
+
+    #qrcode {
+      margin: 8px 0;
+    }
+
+    .qr-amount {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-top: 8px;
+    }
+
+    .btn-close {
+      margin-top: 16px;
+      width: 100%;
+      background: var(--secondary);
+      color: var(--primary-dark);
+      padding: 12px;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="header">🎀 คิดเลข & รับเงินพร้อมเพย์ 🎀</div>
+
+  <div class="promptpay-box">
+    <label>📱 เบอร์พร้อมเพย์ (10 หลัก) หรือ เลขบัตร ปชช. (13 หลัก)</label>
+    <input type="tel" id="ppTarget" placeholder="เช่น 0812345678" maxlength="13" />
+  </div>
+
+  <div class="display-screen">
+    <div class="expression" id="exprDisplay"></div>
+    <div class="result" id="resultDisplay">0</div>
+  </div>
+
+  <div class="keypad">
+    <button class="btn-clear" onclick="clearAll()">C</button>
+    <button class="btn-op" onclick="backspace()">⌫</button>
+    <button class="btn-op" onclick="appendOp('/')">÷</button>
+    <button class="btn-op" onclick="appendOp('*')">×</button>
+
+    <button class="btn-num" onclick="appendNum('7')">7</button>
+    <button class="btn-num" onclick="appendNum('8')">8</button>
+    <button class="btn-num" onclick="appendNum('9')">9</button>
+    <button class="btn-op" onclick="appendOp('-')">−</button>
+
+    <button class="btn-num" onclick="appendNum('4')">4</button>
+    <button class="btn-num" onclick="appendNum('5')">5</button>
+    <button class="btn-num" onclick="appendNum('6')">6</button>
+    <button class="btn-op" onclick="appendOp('+')">+</button>
+
+    <button class="btn-num" onclick="appendNum('1')">1</button>
+    <button class="btn-num" onclick="appendNum('2')">2</button>
+    <button class="btn-num" onclick="appendNum('3')">3</button>
+    <button class="btn-eq" onclick="calculateResult()">=</button>
+
+    <button class="btn-num" style="grid-column: span 2;" onclick="appendNum('0')">0</button>
+    <button class="btn-num" onclick="appendNum('.')">.</button>
+    <button class="btn-op" onclick="appendNum('00')">00</button>
+
+    <button class="btn-qr" onclick="openQrModal()">✨ สร้าง QR รับเงินยอดนี้ ✨</button>
+  </div>
+</div>
+
+<!-- หน้าต่างป๊อปอัป QR Code -->
+<div class="modal-overlay" id="qrModal" onclick="closeQrModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="qr-header">Thai QR Payment • พร้อมเพย์</div>
+    <div class="qr-wrapper">
+      <div id="qrcode"></div>
+      <div class="qr-amount" id="modalAmountText">0.00 บาท</div>
+      <div style="font-size: 0.8rem; color: #888; margin-top: 4px;" id="modalTargetText"></div>
+    </div>
+    <button class="btn-close" onclick="closeQrModal()">ปิดหน้าต่าง</button>
+  </div>
+</div>
+
+<script>
+  // โหลดเบอร์พร้อมเพย์ที่เคยบันทึกไว้ในเครื่องอัตโนมัติ
+  const ppInput = document.getElementById('ppTarget');
+  ppInput.value = localStorage.getItem('saved_pp_target') || '';
+  ppInput.addEventListener('input', () => {
+    localStorage.setItem('saved_pp_target', ppInput.value.trim());
+  });
+
+  let currentExpr = '';
+
+  function updateDisplay(val = null) {
+    document.getElementById('exprDisplay').innerText = currentExpr;
+    if (val !== null) {
+      document.getElementById('resultDisplay').innerText = val;
+    } else if (currentExpr === '') {
+      document.getElementById('resultDisplay').innerText = '0';
+    } else {
+      try {
+        const preview = evalSafe(currentExpr);
+        if (!isNaN(preview) && isFinite(preview)) {
+          document.getElementById('resultDisplay').innerText = Number(preview.toFixed(2)).toLocaleString('th-TH');
+        }
+      } catch (e) {}
+    }
+  }
+
+  function evalSafe(expr) {
+    const cleaned = expr.replace(/[^0-9+\-*/.]/g, '');
+    if (!cleaned) return 0;
+    return Function('"use strict";return (' + cleaned + ')')();
+  }
+
+  function appendNum(num) {
+    currentExpr += num;
+    updateDisplay();
+  }
+
+  function appendOp(op) {
+    if (currentExpr === '') return;
+    const lastChar = currentExpr.slice(-1);
+    if ('+-*/'.includes(lastChar)) {
+      currentExpr = currentExpr.slice(0, -1) + op;
+    } else {
+      currentExpr += op;
+    }
+    updateDisplay();
+  }
+
+  function backspace() {
+    currentExpr = currentExpr.slice(0, -1);
+    updateDisplay();
+  }
+
+  function clearAll() {
+    currentExpr = '';
+    updateDisplay('0');
+  }
+
+  function calculateResult() {
+    try {
+      const res = evalSafe(currentExpr);
+      if (isNaN(res) || !isFinite(res)) return;
+      const rounded = Math.round(res * 100) / 100;
+      currentExpr = String(rounded);
+      updateDisplay(rounded.toLocaleString('th-TH'));
+    } catch (e) {
+      alert('สูตรคำนวณไม่ถูกต้อง');
+    }
+  }
+
+  // --- ส่วนสร้าง Payload มาตรฐาน PromptPay EMVCo ---
+  function tlv(tag, value) {
+    const len = String(value.length).padStart(2, '0');
+    return `${tag}${len}${value}`;
+  }
+
+  function crc16(data) {
+    let crc = 0xFFFF;
+    for (let i = 0; i < data.length; i++) {
+      crc ^= data.charCodeAt(i) << 8;
+      for (let j = 0; j < 8; j++) {
+        crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+        crc &= 0xFFFF;
+      }
+    }
+    return crc.toString(16).toUpperCase().padStart(4, '0');
+  }
+
+  function generatePromptPayPayload(target, amount) {
+    const digits = target.replace(/\D/g, '');
+    let accTlv = '';
+    if (digits.length === 10 && digits.startsWith('0')) {
+      accTlv = tlv('01', '0066' + digits.slice(1));
+    } else if (digits.length === 13) {
+      accTlv = tlv('02', digits);
+    } else {
+      throw new Error('กรุณากรอกเบอร์พร้อมเพย์ 10 หลัก หรือเลขบัตร 13 หลักให้ถูกต้อง');
+    }
+
+    const merchantInfo = tlv('29', tlv('00', 'A000000677010111') + accTlv);
+    const amountStr = amount.toFixed(2);
+    const raw = '000201' + '010212' + merchantInfo + '5303764' + tlv('54', amountStr) + '5802TH' + '6304';
+    return raw + crc16(raw);
+  }
+
+  function openQrModal() {
+    calculateResult();
+    const amount = parseFloat(currentExpr);
+    if (isNaN(amount) || amount <= 0) {
+      alert('กรุณาคำนวณยอดเงินที่มากกว่า 0 บาทก่อนครับ');
+      return;
+    }
+
+    const target = ppInput.value.trim();
+    try {
+      const payload = generatePromptPayPayload(target, amount);
+      const qrContainer = document.getElementById('qrcode');
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
+        text: payload,
+        width: 210,
+        height: 210,
+        colorDark: "#113566",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      document.getElementById('modalAmountText').innerText = amount.toLocaleString('th-TH', { minimumFractionDigits: 2 }) + ' บาท';
+      document.getElementById('modalTargetText').innerText = 'พร้อมเพย์: ' + target;
+      document.getElementById('qrModal').style.display = 'flex';
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  function closeQrModal() {
+    document.getElementById('qrModal').style.display = 'none';
+  }
+</script>
+</body>
+</html>
